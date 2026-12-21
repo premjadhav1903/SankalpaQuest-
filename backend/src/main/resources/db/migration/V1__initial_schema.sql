@@ -1,0 +1,18 @@
+CREATE TABLE boards (id BIGSERIAL PRIMARY KEY, code VARCHAR(40) NOT NULL UNIQUE, name VARCHAR(160) NOT NULL);
+CREATE TABLE academic_classes (id BIGSERIAL PRIMARY KEY, board_id BIGINT NOT NULL REFERENCES boards(id), class_number SMALLINT NOT NULL, label VARCHAR(80) NOT NULL, UNIQUE(board_id, class_number));
+CREATE TABLE streams (id BIGSERIAL PRIMARY KEY, code VARCHAR(40) NOT NULL UNIQUE, name VARCHAR(100) NOT NULL);
+CREATE TABLE subjects (id BIGSERIAL PRIMARY KEY, class_id BIGINT NOT NULL REFERENCES academic_classes(id), stream_id BIGINT REFERENCES streams(id), name VARCHAR(140) NOT NULL);
+CREATE TABLE chapters (id BIGSERIAL PRIMARY KEY, subject_id BIGINT NOT NULL REFERENCES subjects(id), chapter_number SMALLINT, title VARCHAR(220) NOT NULL);
+CREATE TABLE topics (id BIGSERIAL PRIMARY KEY, chapter_id BIGINT NOT NULL REFERENCES chapters(id), title VARCHAR(220) NOT NULL);
+CREATE TABLE content_sources (id BIGSERIAL PRIMARY KEY, source_type VARCHAR(40) NOT NULL, source_title VARCHAR(240), source_year SMALLINT, source_url TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE papers (id BIGSERIAL PRIMARY KEY, board_id BIGINT NOT NULL REFERENCES boards(id), class_id BIGINT NOT NULL REFERENCES academic_classes(id), subject_id BIGINT NOT NULL REFERENCES subjects(id), exam_year SMALLINT, exam_type VARCHAR(60) NOT NULL DEFAULT 'BOARD', title VARCHAR(240) NOT NULL, source_id BIGINT REFERENCES content_sources(id), status VARCHAR(20) NOT NULL DEFAULT 'DRAFT');
+CREATE TABLE questions (id BIGSERIAL PRIMARY KEY, chapter_id BIGINT NOT NULL REFERENCES chapters(id), topic_id BIGINT REFERENCES topics(id), question_text TEXT NOT NULL, question_type VARCHAR(40) NOT NULL DEFAULT 'SHORT_ANSWER', marks NUMERIC(4,1), difficulty VARCHAR(20), language VARCHAR(20) NOT NULL DEFAULT 'ENGLISH', source_id BIGINT REFERENCES content_sources(id), status VARCHAR(20) NOT NULL DEFAULT 'DRAFT', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE solutions (id BIGSERIAL PRIMARY KEY, question_id BIGINT NOT NULL UNIQUE REFERENCES questions(id) ON DELETE CASCADE, solution_text TEXT NOT NULL, explanation TEXT, status VARCHAR(20) NOT NULL DEFAULT 'DRAFT');
+CREATE TABLE paper_questions (paper_id BIGINT NOT NULL REFERENCES papers(id) ON DELETE CASCADE, question_id BIGINT NOT NULL REFERENCES questions(id) ON DELETE CASCADE, question_number VARCHAR(20), PRIMARY KEY(paper_id, question_id));
+CREATE TABLE content_import_jobs (id BIGSERIAL PRIMARY KEY, file_name VARCHAR(255) NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'UPLOADED', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE content_import_items (id BIGSERIAL PRIMARY KEY, job_id BIGINT NOT NULL REFERENCES content_import_jobs(id) ON DELETE CASCADE, extracted_text TEXT, parsed_payload JSONB, review_status VARCHAR(30) NOT NULL DEFAULT 'PENDING');
+INSERT INTO boards(code,name) VALUES ('MSBSHSE','Maharashtra State Board');
+INSERT INTO academic_classes(board_id,class_number,label) SELECT id,10,'SSC - Class 10' FROM boards WHERE code='MSBSHSE';
+INSERT INTO academic_classes(board_id,class_number,label) SELECT id,11,'HSC - Class 11' FROM boards WHERE code='MSBSHSE';
+INSERT INTO academic_classes(board_id,class_number,label) SELECT id,12,'HSC - Class 12' FROM boards WHERE code='MSBSHSE';
+INSERT INTO streams(code,name) VALUES ('SCIENCE','Science'),('COMMERCE','Commerce'),('ARTS','Arts');

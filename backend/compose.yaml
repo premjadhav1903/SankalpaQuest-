@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: sankalpaquest-postgres
+    environment:
+      POSTGRES_DB: sankalpaquest
+      POSTGRES_USER: sankalpaquest
+      POSTGRES_PASSWORD: local_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - sankalpaquest_data:/var/lib/postgresql/data
+volumes:
+  sankalpaquest_data:
